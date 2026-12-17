@@ -647,11 +647,11 @@ def ask_gemini(prompt: str, timeout: int = 60) -> str:
         return "<b>Gemini API key not configured.</b>"
 
     # Gemini Generative Language API (v1beta)
-    # Endpoint format:
-    # https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key=API_KEY
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
-    params = {"key": GEMINI_API_KEY}
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY,
+    }
 
     payload = {
         "contents": [
@@ -664,7 +664,7 @@ def ask_gemini(prompt: str, timeout: int = 60) -> str:
     }
 
     try:
-        r = HTTP_SESSION.post(url, params=params, headers=headers, json=payload, timeout=timeout)
+        r = HTTP_SESSION.post(url, headers=headers, json=payload, timeout=timeout)
         r.raise_for_status()
         data = r.json()
         # Typical response: candidates[0].content.parts[0].text
@@ -676,8 +676,20 @@ def ask_gemini(prompt: str, timeout: int = 60) -> str:
         if not parts:
             return "<b>Gemini returned empty content.</b>"
         return parts[0].get("text", "")
-    except Exception as e:
-        logging.error("Gemini API error: %s", e)
+    except requests.RequestException as exc:
+        response = exc.response
+        status_code = response.status_code if response is not None else None
+        if status_code is None:
+            logging.error("Gemini API request failed (%s).", type(exc).__name__)
+        else:
+            logging.error(
+                "Gemini API request failed (%s, status %s).",
+                type(exc).__name__,
+                status_code,
+            )
+        return "<b>Gemini API error.</b>"
+    except Exception as exc:
+        logging.error("Gemini API response failed (%s).", type(exc).__name__)
         return "<b>Gemini API error.</b>"
 
 
