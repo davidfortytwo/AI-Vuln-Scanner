@@ -1,12 +1,12 @@
 # AI-Vuln-Scanner
 
-**AI-Vuln-Scanner** is a Python-based, AI-integrated vulnerability scanner that combines the power of Nmap (via `python3-nmap`), multiple leading AI models (OpenAI, Anthropic Claude, Replit AI, and AnythingLLM), and modern reporting. It performs advanced network scans, then uses AI to analyze results, prioritize risks, and suggest remediations with references to security standards (OWASP ASVS, WSTG, CAPEC, CWE).
+**AI-Vuln-Scanner** is a Python-based, AI-integrated vulnerability scanner that combines the power of Nmap (via the local `nmap` binary), multiple leading AI models (OpenAI, Gemini, Anthropic Claude, Replit AI, AnythingLLM, Ollama, Groq, and DeepSeek), and modern reporting. It performs advanced network scans, then uses AI to analyze results, prioritize risks, and suggest remediations with references to security standards (OWASP ASVS, WSTG, CAPEC, CWE).
 
 ---
 
 ## Key Features
 
-- **Multiple AI Providers:** Supports OpenAI (GPT-4o), Gemini, Anthropic Claude, Replit AI, and AnythingLLM. User can select provider and model at runtime.
+- **Multiple AI Providers:** Supports OpenAI (GPT-4o), Gemini, Anthropic Claude, Replit AI, AnythingLLM, Groq, DeepSeek, and Ollama. User can select provider and model at runtime.
 - **Scan Profiles:** Built-in scan profiles selectable via `-p`. Profile **1** matches the legacy default scan behavior. Profiles are only applied if `--nmap-args` is not provided.
 - **Rich Output:** Exports to HTML, CSV, XML, TXT, or JSON (`-o`).
 - **Safe-by-default HTML:** AI HTML is escaped by default. Use `--trust-ai-html` to render raw AI HTML.
@@ -28,12 +28,21 @@
     cd AI-Vuln-Scanner
     ```
 
-3. **Install dependencies:**
+3. **Install Nmap**  
+   The scanner calls the local `nmap` binary, so it must be installed and available on `PATH`:
+    ```
+    # macOS
+    brew install nmap
+    # Debian/Ubuntu
+    sudo apt install nmap
+    ```
+
+4. **Install Python dependencies:**
     ```
     pip install -r requirements.txt
     ```
 
-4. **Configure your `.env` file:**  
+5. **Configure your `.env` file:**  
    Copy `.env-example` to `.env` and fill in your API keys as needed:
 
     ```
@@ -48,22 +57,35 @@
 **.env-example:**
   ```
   OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-  
-  GEMINI_API_KEY=your_gemini_api_key
-  
+
   ANYTHINGLLM_API_KEY=your_anythingllm_api_key
-  
   ANYTHINGLLM_API_URL=http://localhost:3001
-  
+
   ANTHROPIC_API_KEY=your_anthropic_api_key
-  
+
   REPLIT_API_KEY=your_replit_api_key
-  
   REPLIT_API_URL=https://chat.replit.com/v1/chat/completions
+
+  GEMINI_API_KEY=your_gemini_api_key
+
+  GROQ_API_KEY=your_groq_api_key
+
+  DEEPSEEK_API_KEY=your_deepseek_api_key
+
+  # Optional model overrides
+  # OPENAI_MODEL=gpt-4o
+  # ANTHROPIC_MODEL=claude-sonnet-4-5
+  # GEMINI_MODEL=gemini-2.0-flash
+  # REPLIT_MODEL=gpt-4o-mini
+  # GROQ_MODEL=llama-3.3-70b-versatile
+  # DEEPSEEK_MODEL=deepseek-chat
+  # OLLAMA_MODEL=llama3
   ```
 
 - Set only the providers you want to use.  
 - If multiple are set, you can select the provider via `--provider`.
+- `ANYTHINGLLM_API_URL` is the base server URL only (for example, `http://localhost:3001`); the scanner appends `/api/v1/workspace/<workspace>/chat`. The workspace defaults to `default` and can be changed with `ANYTHINGLLM_WORKSPACE`.
+- Ollama needs no API key; set `OLLAMA_API_URL` if it does not run on `http://localhost:11434`.
 
 ---
 
@@ -77,7 +99,9 @@
 - `-t` Target IP or hostname (required)
 - `-o` Output format: html, csv, xml, txt, or json (default: html)
 - `-p` Scan profile number (see below)
-- `--provider` AI provider: openai, gemini, anthropic, replit, anythingllm
+- `--nmap-args` Custom Nmap arguments (overrides the scan profile)
+- `--nmap-path` Path to the `nmap` binary (default: search `PATH`)
+- `--provider` AI provider: openai, gemini, anthropic (alias: claude), replit, anythingllm (alias: anything), groq, deepseek, ollama
 - `--trust-ai-html` Render AI output as raw HTML (otherwise escaped)
 - `--ai-timeout` Timeout in seconds for AI API calls (default: 60)
 - `--env-file` Path to .env file (default: .env)
@@ -120,7 +144,7 @@ Set your `GEMINI_API_KEY` in `.env` and run:
 
 ### Example: Using AnythingLLM
 
-Set `ANYTHINGLLM_API_KEY` and `ANYTHINGLLM_API_URL` in `.env` and run:
+Set `ANYTHINGLLM_API_KEY` and `ANYTHINGLLM_API_URL` in `.env` (use the base URL only, without `/api/v1`) and run:
 
   ```
   python vulnscanner.py -t 192.168.1.1 -o html -p 2 --provider anythingllm
@@ -221,6 +245,17 @@ Start Ollama and pull a model, then run:
   ```
 
 > Default model: `llama3`. Override with `OLLAMA_MODEL` in `.env`. Change the server URL with `OLLAMA_API_URL` (default: `http://localhost:11434`).
+
+---
+
+## Running Tests
+
+```
+pip install pytest
+python -m pytest -q
+```
+
+> The requirements tests check that pinned versions exist on PyPI, so they need network access.
 
 ---
 
